@@ -50,6 +50,8 @@ IMAGENET_STD = np.array([0.229, 0.224, 0.225], np.float32)
 # MODEL  -- the only place that names a specific model. Built-in choices, picked
 # with --model:  crossmae  (event_dense_ae.py, ResNet-18 encoders)
 #                videomae  (videomae_ae.py, pretrained VideoMAE encoders)
+#                videomae_t (videomae_temporal_ae.py, VideoMAE that reads the
+#                           event voxel grid's time bins as video frames)
 # To add another model, add a branch to build_model() (and, if it trains
 # differently, to train_step()); nothing else in this file needs to change.
 #
@@ -61,19 +63,23 @@ IMAGENET_STD = np.array([0.229, 0.224, 0.225], np.float32)
 #                             (return [] if the model has no separate fusion part)
 # ev is the event voxel grid (B, event_bins, H, W); dn the dense frame (B, dense_ch, H, W).
 # =============================================================================
-MODELS = ["crossmae", "videomae"]
+MODELS = ["crossmae", "videomae", "videomae_t"]
 
 
 def build_model(name, dense_ch, event_bins, imagenet=True, size=(256, 384)):
     """A fresh model that has not been pretrained by this project.
     imagenet=True starts its encoders from their public pretrained weights
-    (ImageNet for crossmae, Kinetics VideoMAE for videomae)."""
+    (ImageNet for crossmae, Kinetics VideoMAE for videomae and videomae_t)."""
     if name == "crossmae":
         from event_dense_ae import CrossModalAE
         return CrossModalAE(dense_ch=dense_ch, event_bins=event_bins, imagenet=imagenet)
     if name == "videomae":
         from videomae_ae import VideoMAEAE
         return VideoMAEAE(dense_ch=dense_ch, event_bins=event_bins, imagenet=imagenet, size=size)
+    if name == "videomae_t":
+        from videomae_temporal_ae import VideoMAETemporalAE
+        return VideoMAETemporalAE(dense_ch=dense_ch, event_bins=event_bins, imagenet=imagenet,
+                                  size=size)
     raise ValueError(f"unknown --model {name!r}; add it to build_model()")
 
 

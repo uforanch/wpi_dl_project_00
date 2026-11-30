@@ -18,6 +18,8 @@ motion (ego-motion).
 | `run_experiments.py` | Everything except the model: data download/caching, the experiment list, the detector used for evaluation, metrics, plots |
 | `event_dense_ae.py` | The default model (`--model crossmae`): ResNet-18 encoders, fusion bottleneck, decoders, loss weight maps, one pretraining step |
 | `videomae_ae.py` | The same model with pretrained VideoMAE encoders (`--model videomae`) |
+| `videomae_temporal_ae.py` | VideoMAE model whose event encoder reads the voxel grid's time bins as video frames (`--model videomae_t`) |
+| `videomae_t_submit.sh` | Pretrains and tests `videomae_t` once with the best settings (uses `final.sbatch`) |
 | `dsert_stream.py` | Reads DSERT-RoLL files from Hugging Face (used by `cache`) |
 | `pyproject.toml` | Dependencies, for `pip install -e .` or `uv sync` |
 | `run_experiments.sbatch` | Example Slurm job for a GPU cluster |
@@ -326,6 +328,18 @@ python run_experiments.py plot     --out $RES
 Quick checks: `python videomae_ae.py` (shapes, with random weights), then
 `pretrain --model videomae --steps 200 --only b_plain` and
 `probe --model videomae --steps 200 --only b_plain --fractions 1.0 --train-fusion`.
+
+### Temporal VideoMAE (`--model videomae_t`)
+
+`videomae` repeats one frame to make a 2-frame clip, so VideoMAE never sees
+time. `videomae_t` (`videomae_temporal_ae.py`) instead turns the event voxel
+grid's 5 time bins into a 4-frame clip (a 1×1 conv that starts as linear
+interpolation in time), so each patch gets 2 temporal tokens and attention runs
+across time. Both tokens are stacked as channels before the 768·2 → 256
+projection. Thermal is unchanged (one frame per sample). Everything else is
+shared with `videomae`. It is slower (about twice the event tokens).
+Quick check: `python videomae_temporal_ae.py`. One full run with the best
+settings: `bash videomae_t_submit.sh`.
 
 ---
 

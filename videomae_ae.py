@@ -32,12 +32,13 @@ from event_dense_ae import FEAT, FusionBottleneck, decoder
 VIDEOMAE_CHECKPOINT = "MCG-NJU/videomae-base"
 
 
-def videomae_encoder(size, pretrained=True, checkpoint=VIDEOMAE_CHECKPOINT):
-    """A VideoMAE encoder configured for single frames of `size` = (H, W).
-    The fixed sinusoidal position table is rebuilt for this size, so the
-    pretrained weights load unchanged."""
+def videomae_encoder(size, pretrained=True, checkpoint=VIDEOMAE_CHECKPOINT, num_frames=2):
+    """A VideoMAE encoder configured for clips of `num_frames` frames of
+    `size` = (H, W) (2 = one repeated single frame). The fixed sinusoidal
+    position table is rebuilt for this size, so the pretrained weights load
+    unchanged."""
     from transformers import VideoMAEConfig, VideoMAEModel
-    overrides = dict(image_size=tuple(size), num_frames=2)
+    overrides = dict(image_size=tuple(size), num_frames=num_frames)
     if pretrained:
         return VideoMAEModel.from_pretrained(checkpoint, **overrides)
     return VideoMAEModel(VideoMAEConfig.from_pretrained(checkpoint, **overrides))
